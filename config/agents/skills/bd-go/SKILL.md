@@ -235,7 +235,8 @@ The implementation mandate (launch prompt), with IDs filled in:
 >    worktrees/sessions for this epic can be removed.
 >
 > Never merge a PR, never 'gh stack merge', never 'gh stack unstack' — the
-> user merges, bottom-up.
+> user merges, bottom-up, or runs /darumaotoshi here to have the stack
+> merged for them.
 >
 > **Say where you are.** Start every status report, and any reply after a
 > context compaction, with one line: '[<epic title> / work session /
@@ -358,7 +359,8 @@ carries a fixed one-line nudge:
   something already deleted.
 - Plan session (`/bd-go` pass): progress reports; fallback for stragglers
   and for closing the epic if the work session is gone.
-- Nobody merges except the user, bottom of the stack first (`gh stack merge`
+- Nobody merges except the user (or `/darumaotoshi`, when the user runs it in
+  the work session), bottom of the stack first (`gh stack merge`
   merges atomically up to a chosen PR).
 
 ## Notes

@@ -155,7 +155,7 @@ own because the task looks small.
 2. Optional research first (`/bd-research`) if the code needs mapping;
    otherwise implement and commit on the plan worktree's own branch
    (`<id>-<slug>-plan`). Do not cut a `-work` worktree or extra branches.
-3. Open one PR from that branch (`/ship` or `gh pr create`), then record it:
+3. Open one PR from that branch (`/pr` or `gh pr create`), then record it:
    `bd update <id> --external-ref gh-<n>` and `bd comment <id> "PR #<n>"`.
 4. Review comments are handled here: push fix commits on the same branch.
    `/bd-review` works on this PR too and leaves its findings here to fix.
