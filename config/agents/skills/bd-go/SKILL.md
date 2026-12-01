@@ -128,7 +128,12 @@ The implementation mandate (launch prompt), with IDs filled in:
 >    in the listed order ('git cherry-pick <sha> <sha> ...'), onto the new
 >    branch first (the commits come from a small task that grew into this
 >    epic) and resolve any conflict before building the rest of the child.
-> 2. Implement and commit on that branch.
+> 2. Implement and commit on that branch, one commit per concern: a
+>    schema change, a new type, the code that uses it, its tests, a
+>    rename, each on its own, in the order the work was done, so the
+>    commits read as the steps of the change. Each message says what that
+>    step does. Many small commits are fine; a commit that mixes concerns
+>    is not.
 > 3. 'gh stack submit --auto --open' (non-interactive: pushes every branch,
 >    creates the PR for the new layer as ready-for-review, updates bases,
 >    creates/updates the stack object on GitHub). Then set the real title and
