@@ -1,97 +1,66 @@
 ---
 name: bd-status
-description: List the progress of the beads (bd) parent issues that have a worktree (epics and single issues cut by bd-dev) as one table, fetched fresh every run from bd, git, and tmux — parents whose children are all closed, what moved recently and what has stalled, plus what could be cleaned up. PRs are left out unless asked for. Read-only. The numbers come from a fixed script, never from ad-hoc counting. Trigger on "/bd-status", "進捗を確認して", "worktree がある親 issue の一覧", "今日作った親 issue", "close していない親 issue", or when the user asks how their bd work is going.
+description: Show where the beads (bd) parent issues stand, read from bd alone and fetched fresh every run — what is in progress, what closed recently, what has stalled with work left, and which unstarted parents could be picked up next because nothing blocks them. Read-only; worktrees, tmux sessions, and PRs are not looked at. The numbers come from a fixed script, never from ad-hoc counting. Trigger on "/bd-status", "進捗を確認して", "close していない親 issue", "次に何をやればいい", or when the user asks how their bd work is going.
 ---
 
 # bd-status
 
-Shows where every bd parent issue with a worktree stands. A parent is an
-issue with no `parent`; it has a worktree when its `plan_worktree` or
-`work_worktree` metadata (written by bd-dev and bd-go) points at a worktree
-that exists. Run it from the repository or any of its worktrees.
+Shows where the bd parent issues stand. A parent is an issue with no
+`parent`; children are not listed, only counted per parent. bd is the only
+source: worktrees, tmux sessions, and PRs are out of scope. Run it from the
+repository or any of its worktrees.
 
 ## Run
 
 ```bash
-python3 ~/.agents/skills/bd-status/scripts/status.py [--period ...] [--children] [--state ...] [--with-pr]
+python3 ~/.agents/skills/bd-status/scripts/status.py [--close-days N] [--stale-days N]
 ```
-
-By default it reads only bd, git, and tmux and finishes in a second or two.
-It does not look at GitHub, so it says nothing about PRs: not whether one
-is open, approved, failing checks, or merged.
-
-Map what the user asked to the arguments; the defaults cover "進捗を確認して".
 
 | Ask | Argument | Default |
 |---|---|---|
-| period of creation: today / yesterday / last N days / all | `--period today`, `yesterday`, `<N>d`, `all` | `all` |
-| parents only, or with their children | `--children` | parents only |
-| state: not closed / closed / all | `--state open`, `closed`, `all` | `open` |
-| PRs too (slow) | `--with-pr` | no PRs |
+| how far back to list closed parents | `--close-days N` | 7 |
+| how long without a change counts as stalled | `--stale-days N` | 3 |
 
-For example, "今日作った親 issue" is `--period today --state all`, and
-"close していない親 issue" is the default.
+It reads `bd list` and `bd ready` and takes about two seconds.
 
-Add `--with-pr` only when the user asks about PRs across their parents
-("PR が open のもの", "check が落ちているもの", "merge できるもの"). It
-fetches the user's PRs and the checks of every open one among the parents
-shown, which takes 10 to 30 seconds; narrow it with `--period` when you can.
-It adds a PR column and a first section for parents with an open PR.
+For anything else asked in plain words ("子が全部 close の進行中の親",
+"P1 の未着手", "先週 close したもの"), run the script with `--json` (plus
+whichever arguments fit) and answer from that: it holds the in-progress,
+closed, stalled, and ready parents with their dates (Japan time), priority,
+and child counts, and `errors` says what could not be fetched. Filter, sort,
+and count from it, and show the result in the same row form as the text.
 
-When the question is about the PRs of one or a few issues (whether they can
-be merged, why a check fails), do not run `--with-pr`. Take the issue's
-short hash from the table and look at its PRs directly, read-only. Their
-branch names start with `<repo>-<short>-`; GitHub search does not match a
-branch prefix, so filter the list instead: `gh pr list --author @me --state
-all --limit 1000 --json number,state,headRefName -q '.[] |
-select(.headRefName | startswith("<repo>-<short>-"))'`. Then `gh pr view
-<number>` and `gh pr checks <number>`.
-The user can ask for anything else in plain words ("check が落ちている PR
-だけ", "この epic の子も", "work worktree があるもの", "承認済みで merge
-できるもの", "1 週間以上動いていない作業中の親"). When the table above does
-not answer it, run the script with `--json` (plus whichever arguments narrow
-the set) and answer from that: it holds every matching parent with its
-dates (Japan time), status, worktrees, session, and children, and `errors`
-says what could not be fetched. PRs (review, merge state, failing checks)
-are in it only with `--with-pr`; `with_pr` says which. Filter, sort, group, and count from it, and show the result in the
-same row form as the table.
-
-Every number comes from the script, in either mode. Do not query bd, git,
-tmux, or gh yourself for these numbers, and do not count or fill in anything
-the output does not hold; when a question needs data the script does not
-collect, say so. If the script fails, show its error.
+Every number comes from the script. Do not query bd yourself for these
+numbers, and do not count or fill in anything the output does not hold;
+when a question needs data the script does not collect, say so. If the
+script fails, show its error.
 
 ## Output
 
-Show the script's output as it is. It starts with when it was fetched, how
-many parents matched, and whether PRs were fetched, then three sections,
-each parent in the first one that fits, newest first:
+Show the script's output as it is. It leads with the conclusion (how many
+parents are in progress, how many of them have stalled, how many closed
+recently, and up to three parents to start next), then:
 
-1. every child is closed but the parent is not (candidates to close),
-2. moved in the last 3 days (in bd: the parent or a child changed),
-3. has not moved for 3 days or more.
+1. in progress: every in-progress parent, latest change first, with its
+   creation date, last change (the parent's or any child's), children
+   closed / all, and title,
+2. closed in the last N days, latest first, with when it closed (from
+   `closed_at`; marked when `updated_at` stood in for it),
+3. reminders: in-progress parents unchanged for the stale days or more,
+   those with some but not all children closed first, with days stalled
+   and children left,
+4. up to five unstarted parents that `bd ready` reports as unblocked,
+   by priority. Being unblocked is the only reason they are listed.
 
-With `--with-pr`, a section comes first for parents with an open PR
-(approved, waiting for review, failing checks, and the most common failing
-checks), and the others move down by one.
-
-and ends with cleanup candidates: closed parents whose worktree is still
-there, worktrees no issue points to, and open parents with a worktree but no
-tmux session.
-
-After it, add a few lines that lead with the conclusion (what needs the
-user now), in Japanese, with no bold or other decoration. Without PRs, that
-is parents to close, work that has stalled, and cleanup; say nothing about
-PRs, reviews, checks, or merging, and say that PRs were not looked at. With
-`--with-pr`, add failing checks and PRs ready to merge. When something could
-not be fetched, the output says so ("取得失敗", "不明", "未取得"); repeat
-that, and never present it as zero.
+An empty section says "なし". When `bd ready` could not be read, the output
+says "取得失敗"; repeat that, and never present it as zero. Add nothing
+beyond what the output says, unless the user asked a question it answers.
 
 ## Rules
 
-- Read-only. Never close an issue, run `bd update`, merge, or delete a
-  worktree, a tmux session, or a branch. When something looks worth doing,
-  suggest it and wait for the user.
+- Read-only. Never close an issue, run `bd update` or `bd ready --claim`,
+  merge, or delete a worktree, a tmux session, or a branch. When something
+  looks worth doing, suggest it and wait for the user.
 - Do not bring the names of non-public matters into the output or into
   anything written to an issue. Titles the user already masked are shown as
   they are; when a title gives such a name away, mask it in what you show.
