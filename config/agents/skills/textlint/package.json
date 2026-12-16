@@ -1,0 +1,9 @@
+{
+  "name": "agent-skill-textlint",
+  "private": true,
+  "description": "Pinned textlint toolchain for the textlint agent skill. Installed into a cache directory by scripts/textlint.sh, never here.",
+  "dependencies": {
+    "@mizchi/textlint-rule-preset-human": "0.1.0",
+    "textlint": "16.1.4"
+  }
+}
