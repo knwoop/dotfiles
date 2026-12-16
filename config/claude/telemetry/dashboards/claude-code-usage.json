@@ -23,6 +23,16 @@
           "text": ".+",
           "value": ".+"
         }
+      },
+      {
+        "name": "session",
+        "label": "Session (regex)",
+        "type": "textbox",
+        "query": ".+",
+        "current": {
+          "text": ".+",
+          "value": ".+"
+        }
       }
     ]
   },
@@ -43,7 +53,7 @@
       },
       "targets": [
         {
-          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap cost_usd [$__range]))",
+          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap cost_usd [$__range]))",
           "queryType": "instant",
           "legendFormat": "",
           "datasource": {
@@ -86,7 +96,7 @@
       },
       "targets": [
         {
-          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap input_tokens [$__range]))",
+          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap input_tokens [$__range]))",
           "queryType": "instant",
           "legendFormat": "",
           "datasource": {
@@ -128,7 +138,7 @@
       },
       "targets": [
         {
-          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap output_tokens [$__range]))",
+          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap output_tokens [$__range]))",
           "queryType": "instant",
           "legendFormat": "",
           "datasource": {
@@ -170,7 +180,7 @@
       },
       "targets": [
         {
-          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap cache_read_tokens [$__range]))",
+          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap cache_read_tokens [$__range]))",
           "queryType": "instant",
           "legendFormat": "",
           "datasource": {
@@ -212,7 +222,7 @@
       },
       "targets": [
         {
-          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap cache_creation_tokens [$__range]))",
+          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap cache_creation_tokens [$__range]))",
           "queryType": "instant",
           "legendFormat": "",
           "datasource": {
@@ -254,7 +264,7 @@
       },
       "targets": [
         {
-          "expr": "sum (count_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" [$__range]))",
+          "expr": "sum (count_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" [$__range]))",
           "queryType": "instant",
           "legendFormat": "",
           "datasource": {
@@ -296,7 +306,7 @@
       },
       "targets": [
         {
-          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap input_tokens [$__interval]))",
+          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap input_tokens [$__interval]))",
           "queryType": "range",
           "legendFormat": "input",
           "datasource": {
@@ -306,7 +316,7 @@
           "refId": "A"
         },
         {
-          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap output_tokens [$__interval]))",
+          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap output_tokens [$__interval]))",
           "queryType": "range",
           "legendFormat": "output",
           "datasource": {
@@ -316,7 +326,7 @@
           "refId": "B"
         },
         {
-          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap cache_read_tokens [$__interval]))",
+          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap cache_read_tokens [$__interval]))",
           "queryType": "range",
           "legendFormat": "cache read",
           "datasource": {
@@ -326,7 +336,7 @@
           "refId": "C"
         },
         {
-          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap cache_creation_tokens [$__interval]))",
+          "expr": "sum (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap cache_creation_tokens [$__interval]))",
           "queryType": "range",
           "legendFormat": "cache write",
           "datasource": {
@@ -381,7 +391,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap cost_usd [$__interval]))",
+          "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap cost_usd [$__interval]))",
           "queryType": "range",
           "legendFormat": "{{model}}",
           "datasource": {
@@ -436,7 +446,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap output_tokens [$__interval]))",
+          "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap output_tokens [$__interval]))",
           "queryType": "range",
           "legendFormat": "{{model}}",
           "datasource": {
@@ -491,7 +501,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (tool_name) (count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" [$__interval]))",
+          "expr": "sum by (tool_name) (count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | session_id=~\"$session\" [$__interval]))",
           "queryType": "range",
           "legendFormat": "{{tool_name}}",
           "datasource": {
@@ -546,7 +556,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap cost_usd [$__range]))",
+          "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap cost_usd [$__range]))",
           "queryType": "instant",
           "legendFormat": "",
           "datasource": {
@@ -606,7 +616,7 @@
       },
       "targets": [
         {
-          "expr": "topk(30, sum by (session_id) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | unwrap cost_usd [$__range])))",
+          "expr": "topk(30, sum by (session_id) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap cost_usd [$__range])))",
           "queryType": "instant",
           "legendFormat": "",
           "datasource": {
@@ -621,7 +631,25 @@
         "defaults": {
           "unit": "currencyUSD"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Session"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show only this session",
+                    "url": "/d/claude-code-usage?var-session=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {},
       "transformations": [
@@ -648,7 +676,118 @@
             ]
           }
         }
-      ]
+      ],
+      "description": "Click a session to filter the whole dashboard to it."
+    },
+    {
+      "id": 13,
+      "title": "Cost by session",
+      "type": "timeseries",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "expr": "sum by (session_id) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap cost_usd [$__interval]))",
+          "queryType": "range",
+          "legendFormat": "{{session_id}}",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 70,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
+    },
+    {
+      "id": 14,
+      "title": "Output tokens by session",
+      "type": "timeseries",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "expr": "sum by (session_id) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | model=~\"$model\" | session_id=~\"$session\" | unwrap output_tokens [$__interval]))",
+          "queryType": "range",
+          "legendFormat": "{{session_id}}",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 70,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "interval": "5m"
     }
   ]
 }
