@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# claude, kept from sending telemetry anywhere outside kauche-app.
+# claude, kept from sending telemetry outside this machine unless in kauche-app.
 #
 # kauche-app's SessionStart hook copies its telemetry env into the user
 # settings, which every repository reads, so a session anywhere would export
 # to kauche's project if it could authenticate. Outside kauche-app, point the
-# per-signal OTLP endpoints at a closed local port: they win over the generic
-# endpoint the settings set, and no settings file sets them, so nothing
-# rewrites them. config/claude/telemetry-guard.sh warns at session start when
-# a session runs outside kauche-app without this.
+# per-signal OTLP endpoints elsewhere: they win over the generic endpoint the
+# settings set, and no settings file sets them, so nothing rewrites them.
+# Logs, the one signal those settings turn on, go to the local Grafana stack
+# (config/claude/telemetry), which shows token use and cost from them; when it
+# is not running the port is closed and they are dropped. Metrics and traces
+# go to a closed port. config/claude/telemetry-guard.sh warns at session start
+# when a session runs outside kauche-app without this.
 #
 # Lives in its own PATH directory, ahead of ~/.local/bin where the real
 # claude is, and execs the next claude on PATH.
@@ -23,16 +26,17 @@ done
 case "$(git config --get remote.origin.url 2>/dev/null)" in
 *[:/]x-asia/kauche-app | *[:/]x-asia/kauche-app.git)
     # A claude started from a guarded one (from its Bash tool, say) inherits
-    # the closed endpoints; kauche-app must still get its telemetry.
+    # the local endpoints; kauche-app must still get its telemetry.
     if [ -n "${CLAUDE_TELEMETRY_GUARD:-}" ]; then
         unset CLAUDE_TELEMETRY_GUARD OTEL_EXPORTER_OTLP_LOGS_ENDPOINT \
             OTEL_EXPORTER_OTLP_METRICS_ENDPOINT OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
     fi
     ;;
 *)
+    # 14318 is the collector in config/claude/telemetry/compose.yaml.
     closed=http://127.0.0.1:9
     export CLAUDE_TELEMETRY_GUARD=1 \
-        OTEL_EXPORTER_OTLP_LOGS_ENDPOINT="$closed/v1/logs" \
+        OTEL_EXPORTER_OTLP_LOGS_ENDPOINT="http://127.0.0.1:14318/v1/logs" \
         OTEL_EXPORTER_OTLP_METRICS_ENDPOINT="$closed/v1/metrics" \
         OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="$closed/v1/traces"
     ;;

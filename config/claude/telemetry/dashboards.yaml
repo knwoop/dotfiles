@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: "Claude Code"
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /otel-lgtm/claude-dashboards
+      foldersFromFilesStructure: false
