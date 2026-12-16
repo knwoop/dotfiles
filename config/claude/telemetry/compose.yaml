@@ -1,0 +1,32 @@
+# Local Grafana for Claude Code usage (tokens, cost, tools).
+#
+# One container holds an OpenTelemetry Collector, Loki and Grafana. The claude
+# wrapper (config/scripts/wrap/claude) sends the log events of every session
+# outside kauche-app to the collector; nothing leaves this machine, and both
+# ports listen on loopback only because the events include prompt text.
+#
+#   docker compose -f ~/.config/claude/telemetry/compose.yaml up -d
+#   open http://localhost:13000/d/claude-code-usage
+#
+# The ports are unusual on purpose: 3000 and 4318 are what a project's own dev
+# stack takes, and a session must never export to some other collector that
+# happens to listen on the default OTLP port.
+name: claude-telemetry
+
+services:
+  lgtm:
+    image: grafana/otel-lgtm:0.43.0
+    restart: unless-stopped
+    # The default bridge, not a network of its own: one container has no use
+    # for one, and Docker's address pools run out on a machine full of
+    # per-project networks.
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:13000:3000" # Grafana
+      - "127.0.0.1:14318:4318" # OTLP over HTTP
+    volumes:
+      # On the Mac's own disk, not a Docker volume: Loki stops taking writes
+      # once its disk is over 90% full, which Docker's disk often is.
+      - ${HOME}/.local/share/claude-telemetry:/data
+      - ./dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/claude-code.yaml:ro
+      - ./dashboards:/otel-lgtm/claude-dashboards:ro
