@@ -1,9 +1,83 @@
 ---
 name: table-driven-test
-description: Go table-driven test conventions. Use inline map in for loop and modifyFunc pattern for test data.
+description: Go table-driven test conventions. One table-driven test per concern, success case first with success/failure labels, params and want readable per case, inline map in for loop, and modifyFunc pattern for test data.
 ---
 
 # Table-Driven Test Conventions
+
+## One table-driven test per concern
+
+Write every test as a table. Split tests by concern, not by success and failure: name each test `Test{Type}_{Method}_{Concern}` (`TestClient_Do_RedactsURL`, `TestClient_Do_KeepsErrorCause`), so the function name says what is being checked and the cases say under which inputs.
+
+## Params and want per case
+
+Each case holds only the inputs (params) and the expected result (`want`). A reader should understand a case from those fields alone, without reading the test body.
+
+- When several values are checked, gather them into a small result struct and compare it in one `cmp.Diff`, instead of a chain of `if` checks.
+- For errors, compare the whole `err.Error()` string as `wantErr` (`""` for no error), not `strings.Contains`. The full text shows exactly what the error says, including what must not be in it.
+- Put shared setup (servers, closed addresses) in helpers outside the table, and let a helper return the values to compare (for example status and error), without asserting success or failure itself, so success and failure cases can share one table.
+
+## Success case first, labeled success or failure
+
+Start every table with a success case, even in a test about failures: it shows the baseline that the failure cases differ from. Prefix each case name with `success: ` or `failure: ` so it is clear which kind each case is.
+
+Combined with the modifyFunc pattern (below), the default value is the success input, and each failure case changes only the part it is about.
+
+```go
+func TestClient_Do_RedactsURL(t *testing.T) {
+    t.Parallel()
+
+    srvAddr := newTestServer(t).Listener.Addr().String()
+    addr := closedAddr(t)
+    refused := `Get "http://` + addr + `": dial tcp ` + addr + `: connect: connection refused`
+
+    for name, tt := range map[string]struct {
+        rawURL  string
+        wantErr string
+    }{
+        "success: no error to redact": {
+            rawURL: newTestURL(srvAddr, func(u *url.URL) {
+                u.RawQuery = "token=query-secret"
+            }),
+            wantErr: "",
+        },
+        "failure: query is dropped": {
+            rawURL: newTestURL(srvAddr, func(u *url.URL) {
+                u.Host = addr
+                u.RawQuery = "token=query-secret"
+            }),
+            wantErr: refused,
+        },
+        "failure: path is dropped": {
+            rawURL: newTestURL(srvAddr, func(u *url.URL) {
+                u.Host = addr
+                u.Path = "/services/path-secret"
+            }),
+            wantErr: refused,
+        },
+    } {
+        t.Run(name, func(t *testing.T) {
+            t.Parallel()
+
+            _, err := doRequest(t, t.Context(), tt.rawURL)
+
+            if diff := cmp.Diff(tt.wantErr, errorString(err)); diff != "" {
+                t.Errorf("Do() error mismatch (-want +got):\n%s", diff)
+            }
+        })
+    }
+}
+
+func newTestURL(host string, modifyFunc func(*url.URL)) string {
+    u := &url.URL{Scheme: "http", Host: host, Path: "/teapot"}
+    if modifyFunc != nil {
+        modifyFunc(u)
+    }
+    return u.String()
+}
+```
+
+A test that only checks success (`TestClient_Do_ReturnsResponse`) still labels its cases `success: `.
 
 ## Inline map in for loop
 
@@ -15,8 +89,8 @@ for name, tt := range map[string]struct {
     input string
     want  int
 }{
-    "case1": {input: "foo", want: 1},
-    "case2": {input: "bar", want: 2},
+    "success: foo": {input: "foo", want: 1},
+    "success: bar": {input: "bar", want: 2},
 } {
     t.Run(name, func(t *testing.T) {
         // ...
@@ -28,8 +102,8 @@ tests := map[string]struct {
     input string
     want  int
 }{
-    "case1": {input: "foo", want: 1},
-    "case2": {input: "bar", want: 2},
+    "success: foo": {input: "foo", want: 1},
+    "success: bar": {input: "bar", want: 2},
 }
 for name, tt := range tests {
     // ...
@@ -71,13 +145,13 @@ func TestSomething(t *testing.T) {
         want    []*Day
         wantErr bool
     }{
-        "default_case": {
+        "success: default bonus": {
             bonus: newTestBonus(nil),
             want: newTestDays(func(days []*Day) {
                 days[0].Status = StatusReceivable
             }),
         },
-        "modified_bonus": {
+        "success: modified bonus": {
             bonus: newTestBonus(func(b *Bonus) {
                 b.ID = "custom-id"
             }),
@@ -86,7 +160,7 @@ func TestSomething(t *testing.T) {
                 days[1].Status = StatusReceivable
             }),
         },
-        "error_case": {
+        "failure: invalid bonus ID": {
             bonus: newTestBonus(func(b *Bonus) {
                 b.ID = "invalid"
             }),
@@ -111,12 +185,12 @@ for name, tt := range map[string]struct {
     now         time.Time
     want        bool
 }{
-    "received_today_returns_true": {
+    "success: received today returns true": {
         receiveTime: time.Date(2026, 1, 27, 8, 0, 0, 0, jst),
         now:         time.Date(2026, 1, 27, 10, 0, 0, 0, jst),
         want:        true,
     },
-    "received_yesterday_returns_false": {
+    "success: received yesterday returns false": {
         receiveTime: time.Date(2026, 1, 26, 15, 0, 0, 0, jst),
         now:         time.Date(2026, 1, 27, 10, 0, 0, 0, jst),
         want:        false,
