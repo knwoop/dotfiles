@@ -21,11 +21,13 @@ Each case holds only the inputs (params) and the expected result (`want`). A rea
 
 Start every table with a success case, even in a test about failures: it shows the baseline that the failure cases differ from. Prefix each case name with `success: ` or `failure: ` so it is clear which kind each case is.
 
+Combined with the modifyFunc pattern (below), the default value is the success input, and each failure case changes only the part it is about.
+
 ```go
 func TestClient_Do_RedactsURL(t *testing.T) {
     t.Parallel()
 
-    srv := newTestServer(t)
+    srvAddr := newTestServer(t).Listener.Addr().String()
     addr := closedAddr(t)
     refused := `Get "http://` + addr + `": dial tcp ` + addr + `: connect: connection refused`
 
@@ -34,15 +36,23 @@ func TestClient_Do_RedactsURL(t *testing.T) {
         wantErr string
     }{
         "success: no error to redact": {
-            rawURL:  srv.URL + "/teapot?token=query-secret",
+            rawURL: newTestURL(srvAddr, func(u *url.URL) {
+                u.RawQuery = "token=query-secret"
+            }),
             wantErr: "",
         },
         "failure: query is dropped": {
-            rawURL:  "http://" + addr + "/api?token=query-secret",
+            rawURL: newTestURL(srvAddr, func(u *url.URL) {
+                u.Host = addr
+                u.RawQuery = "token=query-secret"
+            }),
             wantErr: refused,
         },
         "failure: path is dropped": {
-            rawURL:  "http://" + addr + "/services/path-secret",
+            rawURL: newTestURL(srvAddr, func(u *url.URL) {
+                u.Host = addr
+                u.Path = "/services/path-secret"
+            }),
             wantErr: refused,
         },
     } {
@@ -56,6 +66,14 @@ func TestClient_Do_RedactsURL(t *testing.T) {
             }
         })
     }
+}
+
+func newTestURL(host string, modifyFunc func(*url.URL)) string {
+    u := &url.URL{Scheme: "http", Host: host, Path: "/teapot"}
+    if modifyFunc != nil {
+        modifyFunc(u)
+    }
+    return u.String()
 }
 ```
 
