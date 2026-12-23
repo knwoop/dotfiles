@@ -1,5 +1,6 @@
 ---
 model: opus
+codex: gpt-6.3-astra
 ---
 
 # Lens: security

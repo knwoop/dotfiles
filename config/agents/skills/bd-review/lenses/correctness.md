@@ -1,5 +1,6 @@
 ---
 model: sonnet
+codex: gpt-6.3-astra
 ---
 
 # Lens: correctness

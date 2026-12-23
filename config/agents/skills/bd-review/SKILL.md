@@ -1,6 +1,6 @@
 ---
 name: bd-review
-description: Review a beads epic's stacked PRs from the plan session, with a context independent of the implementer. Runs inside the epic's plan worktree after bd-go has opened PRs, it fans out read-only sub-agents over every open child PR on four lenses — plan conformance, correctness, tests, security — verifies each finding against the code, shows the list to the user, and files each accepted finding as a bd issue under its child, so the work session — or any other agent — picks it up from bd. Nothing is posted on GitHub. "/bd-review status" runs no review; it reads every round back from bd and writes it as one Markdown report to open in mo. "/bd-review <PR URL or number>" reviews any single PR the same way, bd or not, and returns a report only. Trigger on "/bd-review", "review the stack", "show the review results", or when the user asks to review a bd epic's PRs before merging.
+description: Review a beads epic's stacked PRs from the plan session, with a context independent of the implementer. Runs inside the epic's plan worktree after bd-go has opened PRs, it fans out read-only sub-agents over every open child PR on four lenses — plan conformance, correctness, tests, security — with Codex as a second reviewer on correctness and security, verifies each finding against the code, shows the list to the user, and files each accepted finding as a bd issue under its child, so the work session — or any other agent — picks it up from bd. Nothing is posted on GitHub. "/bd-review status" runs no review; it reads every round back from bd and writes it as one Markdown report to open in mo. "/bd-review <PR URL or number>" reviews any single PR the same way, bd or not, and returns a report only. Trigger on "/bd-review", "review the stack", "show the review results", or when the user asks to review a bd epic's PRs before merging.
 ---
 
 # bd-review
@@ -106,12 +106,12 @@ title (IDs may appear alongside, small).
    the model choice below). One agent per lens; each lens has its own file
    in `lenses/` next to this one, with its scope and what to look for:
 
-   | Lens (label) | File | Model | Scope |
-   |---|---|---|---|
-   | Plan conformance (`plan`) | `lenses/plan.md` | sonnet | the whole epic: every open PR plus the already merged children |
-   | Correctness (`correctness`) | `lenses/correctness.md` | sonnet | each open PR |
-   | Tests (`tests`) | `lenses/tests.md` | sonnet | each open PR |
-   | Security (`security`) | `lenses/security.md` | opus | each open PR |
+   | Lens (label) | File | Model | Codex | Scope |
+   |---|---|---|---|---|
+   | Plan conformance (`plan`) | `lenses/plan.md` | sonnet | — | the whole epic: every open PR plus the already merged children |
+   | Correctness (`correctness`) | `lenses/correctness.md` | sonnet | gpt-6.3-astra | each open PR |
+   | Tests (`tests`) | `lenses/tests.md` | sonnet | — | each open PR |
+   | Security (`security`) | `lenses/security.md` | opus | gpt-6.3-astra | each open PR |
 
    Run each agent on the model in its lens file's frontmatter (`model:`).
    On a harness with other model names, use its equivalent tier (sonnet =
@@ -146,10 +146,52 @@ title (IDs may appear alongside, small).
      preferences the repo does not enforce. An explicit "checked, nothing
      found" when that is the result.
 
+   **Codex second reviewer.** A lens whose frontmatter has `codex: <model>`
+   is also reviewed by Codex on that model, next to its agent above, never
+   instead of it: a model from another vendor misses different things. One
+   `codex exec` per such lens and PR, started in the background in the same
+   message as the agents. Codex runs without network, so save each PR's
+   diff first (`gh pr diff <n> > <scratchpad>/review/<n>.diff`) and write
+   the brief to `<scratchpad>/review/<n>-<lens>.codex.md`: the same brief
+   as the agent's, with "read the diff at `<scratchpad>/review/<n>.diff`"
+   in place of `gh pr diff`. The return shape is enforced by
+   `codex-findings.schema.json` next to this file (give its absolute
+   path): `findings` with severity, path, line, defect and failure, and
+   `checked`, one sentence on what was looked at, which is also the
+   "nothing found" answer when `findings` is empty. Then:
+
+   ```bash
+   codex exec -m <model> -c model_reasoning_effort='"high"' \
+     -c project_doc_max_bytes=0 -s read-only --ephemeral \
+     --ignore-user-config --ignore-rules --color never \
+     -C <scratchpad>/review/<n> \
+     --output-schema <this skill's directory>/codex-findings.schema.json \
+     -o <scratchpad>/review/<n>-<lens>.codex.json \
+     - < <scratchpad>/review/<n>-<lens>.codex.md \
+     > <scratchpad>/review/<n>-<lens>.codex.log 2>&1
+   ```
+
+   Keep every flag: `-s read-only` is what makes the run read-only (no
+   write, no network), `project_doc_max_bytes=0` keeps an `AGENTS.md` at
+   the PR head from being loaded as instructions, and
+   `--ignore-user-config --ignore-rules` keep the user's MCP servers, hooks
+   and rules out of it. The brief reaches Codex on stdin, never as an
+   argument. The findings are the `-o` file, JSON in the schema's shape;
+   one that does not parse counts as a failed run. Skip the Codex pass when
+   `codex` is not installed (`command -v codex`) or when this session is
+   itself Codex (it would not be a second vendor), and say so.
+
 3. **Verify.** Wait for every agent. An agent that failed or returned
    nothing usable is re-run once; if it fails again, that lens did not run
    for that PR: say so, and leave the PR's `review_patch` unset in step 5
-   so the next round reviews it again. For each finding, open the cited
+   so the next round reviews it again. A Codex run that exits non-zero or
+   leaves no `-o` file is not re-run when its log says the model is not
+   available to the account (`model_not_found`), otherwise once; a Codex
+   pass that did not run is reported as `not run: codex/<lens>` with the
+   reason, but the lens itself still ran, so `review_patch` is set as
+   usual. Never fall back to another Codex model silently: the model is
+   the user's choice in the lens file. Codex findings are verified exactly
+   like the agents', no more and no less trusted. For each finding, open the cited
    lines in the read-only copy and confirm the failure scenario holds
    against the actual code, including what lower layers already handle. A
    cited file or line that does not exist there is dropped. Drop what does
@@ -216,7 +258,7 @@ title (IDs may appear alongside, small).
    filed: <n> (<finding ids>)
    not filed: [<severity>/<lens>] <child title> <path>:<line> — <defect> ...
    dropped in verification: [<lens>] <path>:<line> — <defect>; <why it does not hold> ...
-   not run: <lens> on <child title> ...
+   not run: <lens> on <child title> ...; codex/<lens> on <child title> (<why>) ...
    EOF
    ```
 
@@ -321,7 +363,9 @@ epic review; no bd, no relay, nothing on GitHub.
    PR's own stated intent.
 3. **Fan out** exactly as step 2 of the epic review (one fresh agent per
    lens, the lens file verbatim, the lens's model), with the spec above in
-   place of the epic plan. When this checkout is the PR's repo, make the
+   place of the epic plan, and the Codex second reviewer where there is a
+   read-only copy (Codex has no network, so without one it is skipped; say
+   so). When this checkout is the PR's repo, make the
    read-only copy as in step 1 of the epic review; otherwise agents read
    full files with
    `gh api "repos/<owner>/<repo>/contents/<path>?ref=<sha>" -H "Accept: application/vnd.github.raw"`.
