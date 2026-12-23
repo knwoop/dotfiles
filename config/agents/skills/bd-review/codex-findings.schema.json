@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings", "checked"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "path", "line", "defect", "failure"],
+        "properties": {
+          "severity": { "type": "string", "enum": ["blocker", "should", "nit"] },
+          "path": { "type": "string", "minLength": 1 },
+          "line": { "type": "integer", "minimum": 1 },
+          "defect": { "type": "string", "minLength": 1 },
+          "failure": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "checked": { "type": "string", "minLength": 1 }
+  }
+}
