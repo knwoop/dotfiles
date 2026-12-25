@@ -216,7 +216,7 @@ bd follows it. Who does what:
 | Plan | plan worktree (this one) | create-plan → `/bd-plan`: plan onto this issue's design, child issues cut under it |
 | Start | plan worktree, `/bd-go` | cuts the work worktree + session, launches the implementer |
 | Implement | work worktree session | ALL children built in one go as a `gh stack` stack (dependency graph linearized; one branch `<epic-id>-<child-hash>-<slug>` + one PR per child, each layer based on the one below); in_progress + external-ref per child |
-| Review (optional) | plan worktree, `/bd-review` | read-only sub-agents review every open PR (plan conformance, correctness, tests, security); accepted findings go to bd and are relayed to the work session; nothing posted on GitHub |
+| Review (optional) | plan worktree, `/bd-review` | read-only sub-agents review every open PR (plan conformance, correctness, tests, security, design); accepted findings go to bd and are relayed to the work session; nothing posted on GitHub |
 | Fix | **same work session** | address `/bd-review` findings and PR comments on the child's branch, push fixes, `gh stack sync` to rebase the layers above |
 | Merge | the user | bottom of the stack first (GitHub stack UI or `gh stack merge`); never merge from a session |
 | Close children | work session sweep (when it judges PR state matters) | read-only PR check; `bd close <child-id> --reason "PR #<n> merged"` for merged layers, bottom-up; `gh stack sync --prune` only after a merge or conflict |
