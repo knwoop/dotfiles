@@ -1,6 +1,6 @@
 ---
 name: bd-review
-description: Review a beads epic's stacked PRs from the plan session, with a context independent of the implementer. Runs inside the epic's plan worktree after bd-go has opened PRs, it fans out read-only sub-agents over every open child PR on four lenses — plan conformance, correctness, tests, security — with Codex as a second reviewer on correctness and security, verifies each finding against the code, shows the list to the user, and files each accepted finding as a bd issue under its child, so the work session — or any other agent — picks it up from bd. Nothing is posted on GitHub. "/bd-review status" runs no review; it reads every round back from bd and writes it as one Markdown report to open in mo. "/bd-review <PR URL or number>" reviews any single PR the same way, bd or not, and returns a report only. Trigger on "/bd-review", "review the stack", "show the review results", or when the user asks to review a bd epic's PRs before merging.
+description: Review a beads epic's stacked PRs from the plan session, with a context independent of the implementer. Runs inside the epic's plan worktree after bd-go has opened PRs, it fans out read-only sub-agents over every open child PR on five lenses — plan conformance, correctness, tests, security, design — with Codex as a second reviewer on correctness and security, verifies each finding against the code, shows the list to the user, and files each accepted finding as a bd issue under its child, so the work session — or any other agent — picks it up from bd. Nothing is posted on GitHub. "/bd-review status" runs no review; it reads every round back from bd and writes it as one Markdown report to open in mo. "/bd-review <PR URL or number>" reviews any single PR the same way, bd or not, and returns a report only. Trigger on "/bd-review", "review the stack", "show the review results", or when the user asks to review a bd epic's PRs before merging.
 ---
 
 # bd-review
@@ -112,6 +112,7 @@ title (IDs may appear alongside, small).
    | Correctness (`correctness`) | `lenses/correctness.md` | sonnet | gpt-6.3-astra | each open PR |
    | Tests (`tests`) | `lenses/tests.md` | sonnet | — | each open PR |
    | Security (`security`) | `lenses/security.md` | opus | gpt-6.3-astra | each open PR |
+   | Design (`design`) | `lenses/design.md` | opus | — | each open PR: is this the implementation the code base should have, a stopgap, or more than it needs |
 
    Run each agent on the model in its lens file's frontmatter (`model:`).
    On a harness with other model names, use its equivalent tier (sonnet =
@@ -120,8 +121,8 @@ title (IDs may appear alongside, small).
 
    To change what a lens checks or which model runs it, edit its file (and
    the row here); a new lens is a new file plus a row here. When the open
-   PRs together change more than ~2000 lines, split the correctness, tests
-   and security lenses per PR instead of one agent per lens. Each brief
+   PRs together change more than ~2000 lines, split the correctness, tests,
+   security and design lenses per PR instead of one agent per lens. Each brief
    gives:
    - the lens file's content, verbatim;
    - the epic plan (its `design`) and, per PR, the child's title,
@@ -194,7 +195,10 @@ title (IDs may appear alongside, small).
    like the agents', no more and no less trusted. For each finding, open the cited
    lines in the read-only copy and confirm the failure scenario holds
    against the actual code, including what lower layers already handle. A
-   cited file or line that does not exist there is dropped. Drop what does
+   cited file or line that does not exist there is dropped. A design
+   finding holds only if its alternative would work in the code as it is
+   (callers, lower layers, the plan's constraints) and is simpler or fits
+   better for a reason you can state; otherwise it is taste. Drop what does
    not hold; merge duplicates found by several lenses into one. A false
    finding costs the work session a detour and the user's trust in the
    review, so when in doubt, drop it, or keep it marked `unsure` (it then
@@ -234,7 +238,9 @@ title (IDs may appear alongside, small).
    EOF
    ```
 
-   `<lens>` is one of `plan`, `correctness`, `tests`, `security`;
+   `<lens>` is one of `plan`, `correctness`, `tests`, `security`, `design`
+   (for a design finding the `Failure:` line reads `Cost: <what it makes
+   harder>. Simpler: <the alternative>.`);
    `--no-inherit-labels` keeps the parent's labels off the finding. Then
    check the writes: `bd list --json --label <tag> --all -n 0` must hold
    exactly the findings you filed. Then, per reviewed child whose filing
