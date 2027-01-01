@@ -1,5 +1,4 @@
 [tools]
-biome = "latest"
 bun = "latest"
 go = "latest"
 "go:filippo.io/mkcert" = "latest"

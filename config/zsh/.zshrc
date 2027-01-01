@@ -266,10 +266,12 @@ _wt_new_claude_session() {
 
 # Create a detached tmux session with claude as its only pane. A shell takes
 # over when claude quits: as the last pane, claude alone would close the
-# session with it.
+# session with it. claude is named after the tmux session, so its prompt box,
+# terminal title, and /resume picker show the same label as `tmux ls`.
 _bd_new_claude_session() {
     local session_name="$1" dir="$2"
-    tmux new-session -d -s "$session_name" -c "$dir" -- sh -c 'claude; exec "$SHELL" -l'
+    tmux new-session -d -s "$session_name" -c "$dir" -- \
+        sh -c 'claude --name "$1"; exec "$SHELL" -l' sh "$session_name"
 }
 
 # A beads branch is "<repo>-<hash>-<slug>", so "<repo>/<branch>" says the repo

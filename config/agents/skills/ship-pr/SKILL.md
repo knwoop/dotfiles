@@ -1,9 +1,9 @@
 ---
-name: pr
+name: ship-pr
 description: Commit, push, and create a PR with ## What / ## Why description. Title, branch name, and description follow the host repository's conventions.
 ---
 
-# PR Skill
+# Ship PR Skill
 
 Commit changes, push, and create a Pull Request with a clean `## What` / `## Why` description. Match whatever conventions the host repository already uses (language, scope prefixes, commit style) — this skill never imposes its own.
 
@@ -121,10 +121,10 @@ After PR creation, print the PR URL.
 ## Usage examples
 
 ```
-/pr                            # commit all, push, draft PR to main
-/pr -s                         # staged files only
-/pr -b release/v1.0            # target a release branch
-/pr -r reviewer1,reviewer2     # assign reviewers
-/pr -o                         # create as open (not draft)
-/pr -s -o                      # combine options
+/ship-pr                            # commit all, push, draft PR to main
+/ship-pr -s                         # staged files only
+/ship-pr -b release/v1.0            # target a release branch
+/ship-pr -r reviewer1,reviewer2     # assign reviewers
+/ship-pr -o                         # create as open (not draft)
+/ship-pr -s -o                      # combine options
 ```
