@@ -95,14 +95,17 @@ refer to issues by title in questions and reports (IDs may appear alongside, sma
    # tmux session name constraint: replace '.' and ':' with '_'
    if ! tmux has-session -t "=$session" 2>/dev/null; then
      tmux new-session -d -s "$session" -c "$dir" -- \
-       sh -c 'claude "$1"; exec "$SHELL" -l' sh \
+       sh -c 'claude --model opus --name "$1" "$2"; exec "$SHELL" -l' sh \
+       "$session" \
        "Read beads issue <id> with 'bd show <id> --json' for context, then wait for the user. Do NOT start planning or implementing on your own — the user drives from here (typically /bd-research when investigation is needed, then create-plan, then /bd-plan to cut child issues under this one, then /bd-go to dispatch them). If the user says to just do the task here without a plan, follow the 'Small tasks: work directly in the plan worktree' section of the bd-dev skill (~/.agents/skills/bd-dev/SKILL.md). Start every status report, and any reply after a context compaction, with '[<issue title> / plan session]' (add ' / work: <work_session>' once the issue's metadata has one); if you lose track of which issue this is, recover it from the branch and 'bd show <id> --json', never guess."
    fi
    ```
 
    A shell takes over when claude quits: as the only pane, claude alone would
    close the session with it. The prompt goes to claude as an argument, never
-   through a shell, so any quoting in it is safe.
+   through a shell, so any quoting in it is safe. `--name "$session"` gives the
+   claude session the tmux session's name, so the prompt box, the terminal
+   title, and the `/resume` picker show the same label as `tmux ls`.
 
    The claude prompt is context-only on purpose: this skill stops at environment
    setup. If the session already exists, do not recreate it (never destroy a
@@ -155,7 +158,7 @@ own because the task looks small.
 2. Optional research first (`/bd-research`) if the code needs mapping;
    otherwise implement and commit on the plan worktree's own branch
    (`<id>-<slug>-plan`). Do not cut a `-work` worktree or extra branches.
-3. Open one PR from that branch (`/pr` or `gh pr create`), then record it:
+3. Open one PR from that branch (`/ship-pr` or `gh pr create`), then record it:
    `bd update <id> --external-ref gh-<n>` and `bd comment <id> "PR #<n>"`.
 4. Review comments are handled here: push fix commits on the same branch.
    `/bd-review` works on this PR too and leaves its findings here to fix.
