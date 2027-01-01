@@ -5,7 +5,8 @@ font-feature = -dlig
 
 window-decoration = false
 macos-option-as-alt = true
-# theme = xcodedarkhc
+theme = GitHub Dark Default
+background = #000000
 
 mouse-hide-while-typing = true
 
