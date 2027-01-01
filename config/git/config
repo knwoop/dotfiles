@@ -9,3 +9,5 @@
     path = conf.d/github.conf
     path = conf.d/signing.conf
     path = conf.d/local.conf
+[init]
+	defaultBranch = main

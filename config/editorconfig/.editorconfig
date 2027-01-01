@@ -13,6 +13,10 @@ indent_style = space
 indent_size = 4
 trim_trailing_whitespace = false
 
+# Let Emacs indent Lisp by form (lisp-indent-function) instead of a fixed width.
+[*.el]
+indent_size = unset
+
 [*.html]
 indent_style = space
 indent_size = 2
